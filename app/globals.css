@@ -23,3 +23,38 @@ body {
   background: rgba(148, 163, 184, 0.3);
   border-radius: 2px;
 }
+
+/* Visible keyboard focus everywhere. Inputs show their ring on the wrapper instead. */
+:focus-visible {
+  outline: 2px solid #64ffda;
+  outline-offset: 3px;
+}
+input:focus-visible {
+  outline: none;
+}
+
+/* Short desktop screens: tighten the sticky sidebar spacing without shrinking the photo or card. */
+@media (min-width: 1024px) and (max-height: 760px) {
+  .sidebar-compact {
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+    gap: 1rem;
+  }
+}
+
+/* Very short or heavily zoomed desktop windows: tighter spacing, the sidebar scrolls internally. */
+@media (min-width: 1024px) and (max-height: 560px) {
+  .sidebar-compact {
+    gap: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  .animate-ping,
+  .animate-pulse {
+    animation: none !important;
+  }
+}

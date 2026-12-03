@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Fragment, useEffect, useMemo, useState, useRef } from 'react';
+import { motion, AnimatePresence, MotionConfig, type Variants } from 'framer-motion';
 import WorldMap from '../components/WorldMap';
 import ReactMarkdown from 'react-markdown';
+import { DOMAIN_LABELS, projects, techStack, type Domain, type Project } from './portfolio-data';
 
 // ─── Animation Variants ───────────────────────────────────────────────────────
 
@@ -79,94 +80,11 @@ function SectionHeader({ whiteText, tealText, subtitle }: {
         </span>
       </h2>
       {subtitle && (
-        <p className="text-xs sm:text-sm mt-2.5 max-w-xl leading-relaxed text-slate-500 font-normal">
+        <p className="text-xs sm:text-sm mt-2.5 max-w-xl leading-relaxed text-slate-400 font-normal">
           {subtitle}
         </p>
       )}
     </Reveal>
-  );
-}
-
-
-// ─── Preloader ────────────────────────────────────────────────────────────────
-
-function Preloader({ onDone }: { onDone: () => void }) {
-  const [lines, setLines]       = useState<string[]>([]);
-  const [barWidth, setBarWidth] = useState(0);
-  const [done, setDone]         = useState(false);
-
-  const sequence = [
-    '> Initializing portfolio.config.ts...',
-    '> Loading experience.json...',
-    '> Compiling components...',
-    '> Ready.',
-  ];
-
-  useEffect(() => {
-    let i = 0;
-    const addLine = () => {
-      if (i < sequence.length) {
-        setLines(prev => [...prev, sequence[i]]);
-        i++;
-        setTimeout(addLine, 320);
-      } else {
-        let p = 0;
-        const bar = setInterval(() => {
-          p += 6;
-          setBarWidth(Math.min(p, 100));
-          if (p >= 100) {
-            clearInterval(bar);
-            setTimeout(() => { setDone(true); setTimeout(onDone, 500); }, 200);
-          }
-        }, 22);
-      }
-    };
-    setTimeout(addLine, 200);
-  }, []);
-
-  return (
-    <AnimatePresence>
-      {!done && (
-        <motion.div
-          exit={{ opacity: 0, scale: 0.98 }}
-          transition={{ duration: 0.5 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center"
-          style={{ background: '#050d1a' }}
-        >
-          <div className="w-full max-w-sm px-6 space-y-4">
-            <div className="flex gap-1.5 mb-4">
-              {['#ff5f57', '#ffbd2e', '#28ca41'].map(c => (
-                <span key={c} className="w-2.5 h-2.5 rounded-full" style={{ background: c }} />
-              ))}
-            </div>
-
-            <div className="font-mono text-xs space-y-2" style={{ color: '#4a5568' }}>
-              {lines.map((line, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, x: -8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  style={{
-                    color:      line?.startsWith('> Ready') ? '#64ffda' : undefined,
-                    fontWeight: line?.startsWith('> Ready') ? 700      : undefined,
-                  }}
-                >
-                  {line}
-                </motion.div>
-              ))}
-            </div>
-
-            <div className="w-full h-[2px] rounded-full overflow-hidden mt-4" style={{ background: '#0d1f35' }}>
-              <div
-                className="h-full rounded-full transition-all"
-                style={{ width: `${barWidth}%`, background: 'linear-gradient(90deg,#64ffda,#818cf8)' }}
-              />
-            </div>
-            <div className="text-right font-mono text-[10px]" style={{ color: '#2d3748' }}>{barWidth}%</div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
   );
 }
 
@@ -264,11 +182,11 @@ function AIChatOrb() {
     const winWidth = typeof window !== 'undefined' ? window.innerWidth : 1200;
     const winHeight = typeof window !== 'undefined' ? window.innerHeight : 800;
 
-    const chatWidth = isExpanded ? Math.min(480, winWidth - 24) : 340;
-    const chatHeight = isExpanded ? Math.min(640, winHeight - 120) : 430;
+    const chatWidth = Math.min(isExpanded ? 480 : 340, winWidth - 24);
+    const chatHeight = Math.max(160, Math.min(isExpanded ? 640 : 430, winHeight - 100));
 
     const panelLeft = Math.min(Math.max(pos.x - chatWidth + 20, 12), winWidth - chatWidth - 12);
-    const panelTop  = pos.y - chatHeight - 50 < 12 ? pos.y + 36 : pos.y - chatHeight - 50;
+    const panelTop = Math.max(12, Math.min(pos.y - chatHeight - 50, winHeight - chatHeight - 12));
     // ----------------------------------------------------------
 
   return (
@@ -279,7 +197,7 @@ function AIChatOrb() {
           <motion.div
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
             transition={{ delay: 1.5, duration: 0.4 }}
-            className="fixed z-[59] pointer-events-none"
+            className="fixed z-[59] pointer-events-none hidden sm:block"
             style={{ left: pos.x - 240, top: pos.y - 88 }}
           >
             <motion.div
@@ -289,7 +207,7 @@ function AIChatOrb() {
               style={{ background: 'rgba(10,25,47,0.95)', border: '1px solid rgba(100,255,218,0.2)', color: '#94a3b8', boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}
             >
               <span style={{ color: '#64ffda' }}>✦</span>
-              Want to know more about Jay?
+              Questions about my work?
               <span className="text-[9px] px-1.5 py-0.5 rounded" style={{ background: 'rgba(100,255,218,0.1)', color: '#64ffda' }}>Ask me</span>
             </motion.div>
             <div className="absolute right-6 top-full w-0 h-0" style={{ borderLeft: '5px solid transparent', borderRight: '5px solid transparent', borderTop: '5px solid rgba(100,255,218,0.2)' }} />
@@ -347,7 +265,7 @@ function AIChatOrb() {
                 <div className="text-[11px] font-bold tracking-wide" style={{ color: '#e2e8f0' }}>Jay's AI Assistant</div>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <motion.span animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 2, repeat: Infinity }} className="w-1.5 h-1.5 rounded-full" style={{ background: '#64ffda' }} />
-                  <span className="text-[9px] font-mono" style={{ color: '#475569' }}>personal-agent · online</span>
+                  <span className="text-[9px] font-mono" style={{ color: '#94a3b8' }}>personal-agent · online</span>
                 </div>
               </div>
 
@@ -355,9 +273,9 @@ function AIChatOrb() {
               <button
                 onClick={() => setIsExpanded(!isExpanded)}
                 className="hidden sm:flex w-6 h-6 rounded items-center justify-center transition-colors flex-shrink-0"
-                style={{ color: '#64748b' }}
+                style={{ color: '#94a3b8' }}
                 onMouseEnter={(e) => { e.currentTarget.style.color = '#64ffda'; e.currentTarget.style.background = 'rgba(100,255,218,0.1)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = '#64748b'; e.currentTarget.style.background = 'transparent'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = '#94a3b8'; e.currentTarget.style.background = 'transparent'; }}
                 aria-label={isExpanded ? "Minimize chat" : "Expand chat"}
               >
                 {isExpanded ? (
@@ -408,7 +326,7 @@ function AIChatOrb() {
 
             {/* Input */}
             <div className="flex-shrink-0 px-3 pb-3">
-              <div className="flex gap-2 items-center px-3 py-2 rounded-xl" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(100,255,218,0.12)' }}>
+              <div className="flex gap-2 items-center px-3 py-2 rounded-xl focus-within:ring-1 focus-within:ring-teal-300/60" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(100,255,218,0.12)' }}>
                 <input
                   ref={inputRef}
                   value={input}
@@ -500,7 +418,7 @@ function ExpCard({ period, title, company, bullets, tags }: {
               {title}
             </h3>
 
-            <div className="text-[13px] mt-0.5" style={{ color: '#64748b' }}>
+            <div className="text-[13px] mt-0.5" style={{ color: '#94a3b8' }}>
               {company}
             </div>
           </div>
@@ -508,31 +426,26 @@ function ExpCard({ period, title, company, bullets, tags }: {
 
         <div
           className="text-[10px] font-bold tracking-widest uppercase font-mono sm:text-right mt-1 sm:mt-0 pt-1"
-          style={{ color: '#475569' }}
+          style={{ color: '#94a3b8' }}
         >
           {period}
         </div>
       </div>
 
-      {/* Bullet points */}
-      <ul className="relative z-10 mt-1 space-y-1.5">
-        {bullets.map((bullet, i) => (
-          <li
-            key={i}
-            className="flex items-start gap-2 text-[12px] sm:text-[13px] leading-relaxed"
-            style={{
-              color: hovered ? '#94a3b8' : '#64748b',
-              transition: 'color 0.2s'
-            }}
-          >
-            <span
-              className="mt-[7px] w-1 h-1 rounded-full flex-shrink-0"
-              style={{ background: '#64ffda' }}
-            />
+      <ul className="relative z-10 mt-1 space-y-2">
+        {bullets.slice(0, 3).map((bullet, i) => (
+          <li key={i} className="flex items-start gap-2 text-sm leading-relaxed text-slate-300">
+            <span aria-hidden="true" className="mt-2 w-1 h-1 rounded-full flex-shrink-0 bg-teal-300" />
             <span>{bullet}</span>
           </li>
         ))}
       </ul>
+      {bullets.length > 3 && <details className="relative z-10 mt-3 text-sm text-slate-300">
+        <summary className="cursor-pointer text-teal-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-300">More experience details</summary>
+        <ul className="mt-3 list-disc pl-5 space-y-2 leading-relaxed">
+          {bullets.slice(3).map((bullet, i) => <li key={i}>{bullet}</li>)}
+        </ul>
+      </details>}
 
       {/* Tags */}
       <div className="relative z-10 flex flex-wrap gap-1.5 mt-2">
@@ -558,127 +471,221 @@ function ExpCard({ period, title, company, bullets, tags }: {
 
 // ─── Project Card ─────────────────────────────────────────────────────────────
 
-function ProjectCard({ icon, title, href, desc, tags, note, date }: {
-  icon: string;
-  title: string;
-  href: string;
-  desc: string;
-  tags: string[];
-  note?: string;
-  date?: string; // <-- New date prop added here
-}) {
-  const [hovered, setHovered] = useState(false);
+const projectCardVariants: Variants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: (i % 2) * 0.08 },
+  }),
+};
 
-  const sentences      = desc.split('. ').filter(Boolean);
-  const hasMoreContent = sentences.length > 1 || !!note;
+/** Gives the phrase "Agentic AI" an accent so it stands out in summaries. */
+function Emphasize({ text, phrase = 'Agentic AI' }: { text: string; phrase?: string }) {
+  const parts = text.split(phrase);
+  return (
+    <>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && <strong className="font-semibold text-teal-300">{phrase}</strong>}
+          {part}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+function ProjectCard({ project, index }: { project: Project; index: number }) {
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const active = hovered || focused;
+  const { title, icon, date, summary, result, context, tags, highlightTags = [], details, repo, repoLabel, repoNote } = project;
 
   return (
-    <motion.a
-      href={href}
-      target={href === '#' ? undefined : '_blank'}
-      rel="noopener noreferrer"
+    <motion.article
+      custom={index}
+      variants={projectCardVariants}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, margin: '-40px' }}
       onHoverStart={() => setHovered(true)}
       onHoverEnd={() => setHovered(false)}
-      className="group p-4 sm:p-5 rounded-xl no-underline cursor-pointer flex flex-col h-full"
-      variants={itemVariants}
-      style={computeContainerStyle(hovered, 'rgba(100,255,218,0.06)')}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      className="relative p-5 rounded-xl flex flex-col h-full"
+      style={computeContainerStyle(active, 'rgba(100,255,218,0.04)')}
     >
-      <HoverBorder hovered={hovered} />
-
-      {/* Header - Updated to match Experience card layout */}
-      <div className="relative z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
-        <div className="flex items-start gap-3">
-          <div
-            className="w-10 h-10 rounded-lg flex items-center justify-center font-mono text-[10px] font-bold flex-shrink-0"
-            style={{ background: hovered ? 'rgba(100,255,218,0.1)' : 'rgba(100,255,218,0.05)', border: '1px solid rgba(100,255,218,0.15)', color: hovered ? '#64ffda' : 'rgba(100,255,218,0.35)', transition: 'all 0.3s' }}
-          >
-            {icon}
-          </div>
-          <h3 className="font-bold text-[14px] sm:text-[15px] flex items-center gap-1.5 flex-wrap pt-2" style={{ color: hovered ? '#64ffda' : '#e2e8f0', transition: 'color 0.2s' }}>
-            {title}
-            {href !== '#' && (
-              <motion.span
-                animate={hovered ? { opacity: 1, x: 0, y: 0 } : { opacity: 0, x: -4, y: 4 }}
-                transition={{ duration: 0.18 }}
-                style={{ color: '#64ffda' }}
-              >↗</motion.span>
-            )}
-          </h3>
+      <HoverBorder hovered={active} />
+      <div className="relative z-10 flex flex-col h-full">
+        <div className="flex items-start justify-between gap-3">
+          <span className="font-mono text-xs text-teal-300">{icon}</span>
+          <span className="text-xs text-slate-400">{date}</span>
         </div>
-        
-        {/* Permanently visible date in the top right */}
-        {date && (
-          <div className="text-[10px] font-bold tracking-widest uppercase font-mono sm:text-right mt-1 sm:mt-0 pt-2 flex-shrink-0" style={{ color: '#475569' }}>
-            {date}
+        <h3 className="mt-3 text-base font-bold" style={{ color: active ? '#64ffda' : '#e2e8f0', transition: 'color 0.2s' }}>{title}</h3>
+        <p className="mt-3 text-sm leading-relaxed text-slate-300"><Emphasize text={summary} /></p>
+        <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-slate-100">
+          <span aria-hidden="true" className="mt-2 w-1 h-1 rounded-full flex-shrink-0 bg-teal-300" />
+          <span>{result}</span>
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-slate-400">{context}</p>
+
+        <details className="mt-4 text-sm text-slate-300">
+          <summary className="cursor-pointer text-teal-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-300">Technical details</summary>
+          <ul className="mt-3 space-y-2 leading-relaxed">
+            {details.map(d => (
+              <li key={d} className="flex items-start gap-2">
+                <span aria-hidden="true" className="mt-2 w-1 h-1 rounded-full flex-shrink-0 bg-teal-300" />
+                <span>{d}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+
+        <div className="mt-auto pt-4">
+          <div className="flex flex-wrap gap-1.5">
+            {tags.map(tag => {
+              const highlighted = highlightTags.includes(tag);
+              return (
+                <span
+                  key={tag}
+                  className={`text-xs px-2 py-1 rounded-full border ${highlighted
+                    ? 'bg-teal-400/15 border-teal-300/60 text-teal-200 font-semibold'
+                    : 'bg-teal-400/5 border-teal-400/15 text-teal-200'}`}
+                >
+                  {tag}
+                </span>
+              );
+            })}
           </div>
-        )}
+          {repo ? (
+            <a href={repo} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block text-sm text-teal-300 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-300">
+              {repoLabel ?? 'View source'} <span aria-hidden="true">↗</span><span className="sr-only"> for {title} (opens in a new tab)</span>
+            </a>
+          ) : repoNote ? (
+            <p className="mt-4 text-xs text-slate-400">{repoNote}</p>
+          ) : null}
+        </div>
       </div>
+    </motion.article>
+  );
+}
 
-      {/* Description */}
-      <div className="mt-4 space-y-1.5 relative z-10 flex-1">
 
-        {/* First sentence – always visible */}
-        {sentences.length > 0 && (
-          <div className="flex items-start gap-2 text-[12px] sm:text-[13px] leading-relaxed" style={{ color: hovered ? '#94a3b8' : '#64748b', transition: 'color 0.2s' }}>
-            <span className="mt-2 w-1 h-1 rounded-full flex-shrink-0" style={{ background: '#64ffda' }} />
-            <span>{sentences[0].endsWith('.') ? sentences[0] : `${sentences[0]}.`}</span>
-          </div>
-        )}
+// ─── Projects Section (filters + view more) ───────────────────────────────────
 
-        {/* Ellipsis hint */}
-        {hasMoreContent && !hovered && (
-          <div className="flex items-start gap-2 text-[12px] sm:text-[13px]">
-            <span className="mt-2 w-1 h-1 flex-shrink-0" />
-            <span className="tracking-widest animate-pulse text-lg leading-none" style={{ color: 'rgba(100,255,218,0.5)' }}>...</span>
-          </div>
-        )}
+type ProjectFilter = 'featured' | Domain;
 
-        {/* Remaining sentences – slide in on hover */}
-        <AnimatePresence>
-          {hovered && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25 }}
-              className="overflow-hidden space-y-1.5"
+const PROJECT_FILTERS: { id: ProjectFilter; label: string }[] = [
+  { id: 'featured', label: 'Featured' },
+  { id: 'backend',  label: DOMAIN_LABELS.backend },
+  { id: 'ai',       label: DOMAIN_LABELS.ai },
+  { id: 'devtools', label: DOMAIN_LABELS.devtools },
+];
+
+const DOMAIN_DEFAULT_COUNT = 4;
+
+/** Newest first. Equal dates keep their original order. */
+function sortNewestFirst(list: Project[]) {
+  return list
+    .map((project, order) => ({ project, order }))
+    .sort((a, b) => b.project.sortKey.localeCompare(a.project.sortKey) || a.order - b.order)
+    .map(x => x.project);
+}
+
+function ProjectsSection() {
+  const [filter, setFilter] = useState<ProjectFilter>('featured');
+  const [expanded, setExpanded] = useState(false);
+  const filterBarRef = useRef<HTMLDivElement>(null);
+
+  const all = useMemo(() => sortNewestFirst(projects), []);
+  const featured = useMemo(() => all.filter(p => p.featured), [all]);
+
+  // Featured view: the featured projects first, then the rest, each newest first.
+  // Domain views: every matching project, newest first.
+  const list = useMemo(
+    () => (filter === 'featured'
+      ? [...featured, ...all.filter(p => !p.featured)]
+      : all.filter(p => p.domains.includes(filter))),
+    [all, featured, filter],
+  );
+
+  const defaultCount = Math.min(list.length, filter === 'featured' ? featured.length : DOMAIN_DEFAULT_COUNT);
+  const hiddenCount = list.length - defaultCount;
+  const visible = expanded ? list : list.slice(0, defaultCount);
+
+  const countFor = (f: ProjectFilter) => (f === 'featured' ? featured.length : all.filter(p => p.domains.includes(f)).length);
+
+  const selectFilter = (next: ProjectFilter) => {
+    if (next === filter) return;
+    setFilter(next);
+    setExpanded(false); // each view starts collapsed
+  };
+
+  const collapse = () => {
+    setExpanded(false);
+    const bar = filterBarRef.current;
+    if (bar && bar.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: 'start' });
+  };
+
+  const activeLabel = PROJECT_FILTERS.find(f => f.id === filter)?.label ?? '';
+
+  return (
+    <>
+      <div ref={filterBarRef} className="scroll-mt-24 mb-6 flex flex-wrap gap-2" role="group" aria-label="Filter projects by domain">
+        {PROJECT_FILTERS.map(({ id, label }) => {
+          const isActive = filter === id;
+          return (
+            <motion.button
+              key={id}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => selectFilter(id)}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              className="px-3.5 py-1.5 rounded-full font-mono text-[11px] font-bold tracking-wide border cursor-pointer"
+              style={{
+                borderColor: isActive ? 'rgba(100,255,218,0.5)' : 'rgba(148,163,184,0.25)',
+                background: isActive ? 'rgba(100,255,218,0.1)' : 'transparent',
+                color: isActive ? '#64ffda' : '#94a3b8',
+                transition: 'color 0.2s, background 0.2s, border-color 0.2s',
+              }}
             >
-              {sentences.slice(1).map((sentence, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}
-                  className="flex items-start gap-2 text-[12px] sm:text-[13px] leading-relaxed"
-                  style={{ color: '#94a3b8' }}
-                >
-                  <span className="mt-2 w-1 h-1 rounded-full flex-shrink-0" style={{ background: '#64ffda' }} />
-                  {sentence.endsWith('.') ? sentence : `${sentence}.`}
-                </motion.div>
-              ))}
-              {note && (
-                <motion.div
-                  initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: sentences.length * 0.05 }}
-                  className="flex items-start gap-2 text-[11px] italic pt-1"
-                  style={{ color: '#475569' }}
-                >
-                  <span className="mt-1.5 w-1 h-1 rounded-full flex-shrink-0" style={{ background: '#334155' }} />
-                  {note}
-                </motion.div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+              {label} <span style={{ opacity: 0.7 }}>{countFor(id)}</span>
+            </motion.button>
+          );
+        })}
       </div>
 
-      {/* Tags – always visible */}
-      <div className="flex flex-wrap gap-1.5 mt-auto pt-4 relative z-10">
-        {tags.map(t => (
-          <span key={t} className="text-[10px] px-2.5 py-0.5 rounded-full font-medium tracking-wide"
-            style={{ background: hovered ? 'rgba(100,255,218,0.1)' : 'rgba(100,255,218,0.05)', color: '#64ffda', border: '1px solid rgba(100,255,218,0.15)', transition: 'background 0.2s' }}>
-            {t}
-          </span>
+      <p className="sr-only" role="status" aria-live="polite">
+        Showing {visible.length} of {list.length} projects in {activeLabel}
+      </p>
+
+      <div id="project-list" key={filter} className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        {visible.map((project, i) => (
+          <ProjectCard key={`${filter}-${project.id}`} project={project} index={i} />
         ))}
       </div>
-    </motion.a>
+
+      {hiddenCount > 0 && (
+        <div className="mt-6 flex justify-center">
+          <motion.button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls="project-list"
+            onClick={() => (expanded ? collapse() : setExpanded(true))}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl font-mono text-[11px] font-bold tracking-wide cursor-pointer"
+            style={{ border: '1px solid rgba(100,255,218,0.25)', background: 'rgba(100,255,218,0.07)', color: '#64ffda' }}
+          >
+            {expanded ? 'Show fewer projects' : `View more projects (${hiddenCount})`}
+            <svg className="w-3 h-3" style={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </motion.button>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -698,7 +705,7 @@ function EducationCard({ degree, school, period, gpa, highlights }: {
     <motion.div
       onHoverStart={() => setHovered(true)}
       onHoverEnd={() => setHovered(false)}
-      className="relative p-5 rounded-xl cursor-default"
+      className="relative p-4 rounded-xl cursor-default"
       variants={itemVariants}
       style={computeContainerStyle(hovered, 'rgba(100,255,218,0.05)')}
     >
@@ -719,11 +726,11 @@ function EducationCard({ degree, school, period, gpa, highlights }: {
             <h3 className="font-bold text-[14px] sm:text-[15px]" style={{ color: hovered ? '#64ffda' : '#e2e8f0', transition: 'color 0.2s' }}>
               {degree}
             </h3>
-            <div className="text-[13px] mt-0.5" style={{ color: '#64748b' }}>{school}</div>
+            <div className="text-[13px] mt-0.5" style={{ color: '#94a3b8' }}>{school}</div>
           </div>
         </div>
         <div className="sm:text-right mt-1 sm:mt-0">
-          <div className="text-[10px] font-mono font-bold tracking-widest uppercase" style={{ color: '#475569' }}>{period}</div>
+          <div className="text-[10px] font-mono font-bold tracking-widest uppercase" style={{ color: '#94a3b8' }}>{period}</div>
           {gpa && (
             <div className="text-[10px] mt-1.5 px-2 py-0.5 rounded-full inline-block font-mono" style={{ background: 'rgba(100,255,218,0.08)', color: '#64ffda', border: '1px solid rgba(100,255,218,0.15)' }}>
               GPA {gpa}
@@ -733,7 +740,7 @@ function EducationCard({ degree, school, period, gpa, highlights }: {
       </div>
 
       {/* Highlights */}
-      <ul className="mt-4 space-y-2 relative z-10">
+      <ul className={highlights.length ? "mt-3 space-y-1.5 relative z-10" : "hidden"}>
         {highlights.map((h, i) => (
           <li key={i} className="flex items-start gap-2.5 text-[12px] sm:text-[13px] leading-relaxed" style={{ color: '#94a3b8' }}>
             <span className="mt-2 w-1 h-1 rounded-full flex-shrink-0" style={{ background: '#64ffda' }} />
@@ -756,6 +763,7 @@ function TechBadge({ name, category }: { name: string; category: string }) {
     'Backend & Systems':      { color: '#4ade80', border: 'rgba(74,222,128,0.5)',  bg: 'rgba(74,222,128,0.1)'  },
     'Cloud & DevOps':         { color: '#38bdf8', border: 'rgba(56,189,248,0.5)',  bg: 'rgba(56,189,248,0.1)'  },
     'Databases & Data Stores':{ color: '#a855f7', border: 'rgba(168,85,247,0.5)', bg: 'rgba(168,85,247,0.1)' },
+    'ML & AI':                { color: '#818cf8', border: 'rgba(129,140,248,0.5)', bg: 'rgba(129,140,248,0.1)' },
     'Frameworks & UI':        { color: '#f43f5e', border: 'rgba(244,63,94,0.5)',   bg: 'rgba(244,63,94,0.1)'   },
     'Software Engineering':   { color: '#fb923c', border: 'rgba(251,146,60,0.5)',  bg: 'rgba(251,146,60,0.1)'  },
     'Testing & Reliability':  { color: '#f472b6', border: 'rgba(244,114,182,0.5)', bg: 'rgba(244,114,182,0.1)' },
@@ -802,83 +810,14 @@ function TechCard({ category, icon, items }: { category: string; icon: string; i
   );
 }
 
-const techStack: { category: string; icon: string; items: { name: string }[] }[] = [
-  {
-    category: 'Programming Languages', icon: '</>',
-    items: [
-      { name: 'Python' }, { name: 'Java' }, { name: 'JavaScript' }, { name: 'TypeScript' }, { name: 'Go' }, { name: 'C' }, { name: 'SQL' },
-    ],
-  },
-  {
-    category: 'Databases & Data Stores', icon: '🗄️',
-    items: [
-      { name: 'PostgreSQL' }, { name: 'MySQL' }, { name: 'MongoDB' }, { name: 'Redis' },
-    ],
-  },
-  {
-    category: 'ML & AI', icon: '🧠',
-    items: [
-      { name: 'PyTorch' }, { name: 'PyTorch Geometric' }, { name: 'TensorFlow' }, { name: 'scikit-learn' },
-      { name: 'Machine Learning' }, { name: 'Deep Learning' }, { name: 'Transformers' }, { name: 'LLMs' },
-      { name: 'Prompt Engineering' }, { name: 'Agentic AI' }, { name: 'Multi-Agent Systems' }, { name: 'LangGraph' },
-      { name: 'Tool Calling' }, { name: 'Claude API' }, { name: 'Graph Neural Networks' }, { name: 'GraphSAGE' },
-      { name: 'OCR (Tesseract)' },
-    ],
-  },
-  {
-    category: 'Backend & Systems', icon: '⚙️',
-    items: [
-      { name: 'Django' }, { name: 'DRF' }, { name: 'REST API' }, { name: 'Apache Kafka' },
-      { name: 'Event-Driven Architecture' }, { name: 'Microservices' }, { name: 'Distributed Systems' },
-      { name: 'Transactional Outbox' }, { name: 'Idempotency' }, { name: 'ACID Transactions' },
-      { name: 'WebSockets' }, { name: 'JSON Schema' }, { name: 'WebRTC' }, { name: 'JSON Web Tokens' },
-      { name: 'ETL Pipelines' }, { name: 'Web Scraping' }, { name: 'Operating Systems' }, { name: 'Kernel Development' },
-      { name: 'Static Analysis' },
-    ],
-  },
-
-  {
-    category: 'Frameworks & UI', icon: '🛠️',
-    items: [
-      { name: 'React' }, { name: 'Spring Boot' }, { name: 'Streamlit' }, { name: 'Pydantic' },
-      { name: 'Pandas' }, { name: 'NumPy' },
-    ],
-  },
-  {
-    category: 'Software Engineering', icon: '🏗️',
-    items: [
-      { name: 'System Design' }, { name: 'Full-Stack Development' }, { name: 'Backend Development' },
-      { name: 'OOP' }, { name: 'Payment Systems' }, { name: 'Concurrency' }, { name: 'Thread Synchronization' },
-      { name: 'Parallel Processing' }, { name: 'Agile' }, { name: 'Scrum' },
-    ],
-  },
-  {
-    category: 'Testing & Reliability', icon: '🧪',
-    items: [
-      { name: 'Unit Testing' }, { name: 'pytest' }, { name: 'JUnit 5' }, { name: 'Testcontainers' },
-      { name: 'Chaos Testing' }, { name: 'Load Testing' }, { name: 'k6' }, { name: 'Locust' },
-      { name: 'Continuous Integration' },
-    ],
-  },
-  {
-    category: 'Cloud & DevOps', icon: '☁️',
-    items: [
-      { name: 'AWS (EC2, RDS, VPC)' }, { name: 'Docker' }, { name: 'Docker Compose' }, { name: 'Git' },
-      { name: 'GitHub' }, { name: 'GitHub Actions' }, { name: 'Linux' },
-    ],
-  },
-];
-
-
 // ─── Award / Cert Card ────────────────────────────────────────────────────────
 
-function AwardCard({ year, title, org, href, desc, tags }: {
+function AwardCard({ year, title, org, href, desc }: {
   year: string;
   title: string;
   org: string;
   href?: string;
   desc: string;
-  tags: string[];
 }) {
   const [hovered, setHovered] = useState(false);
   const Wrapper = href ? motion.a : motion.div;
@@ -888,58 +827,47 @@ function AwardCard({ year, title, org, href, desc, tags }: {
       {...(href ? { href, target: '_blank', rel: 'noopener noreferrer' } : {})}
       onHoverStart={() => setHovered(true)}
       onHoverEnd={() => setHovered(false)}
-      className="group relative flex flex-col gap-3 p-4 sm:p-5 rounded-xl no-underline cursor-pointer"
+      className="group relative flex flex-col gap-2 p-4 rounded-xl no-underline cursor-pointer"
       variants={itemVariants}
       style={computeContainerStyle(hovered, 'rgba(100,255,218,0.04)')}
     >
       <HoverBorder hovered={hovered} />
 
       {/* Header */}
-      <div className="relative z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
+      <div className="relative z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4">
         <div className="flex items-start gap-3.5">
           <div
-            className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+            className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
             style={{ background: hovered ? 'rgba(100,255,218,0.1)' : 'rgba(100,255,218,0.05)', border: '1px solid rgba(100,255,218,0.15)', transition: 'all 0.3s' }}
           >
-            <svg className="w-5 h-5" style={{ color: hovered ? '#64ffda' : 'rgba(100,255,218,0.8)', transition: 'color 0.2s' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg className="w-[18px] h-[18px]" style={{ color: hovered ? '#64ffda' : 'rgba(100,255,218,0.8)', transition: 'color 0.2s' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
             </svg>
           </div>
           <div className="pt-0.5">
-            <h3 className="font-bold text-[15px] flex items-center gap-1.5 flex-wrap" style={{ color: hovered ? '#64ffda' : '#e2e8f0', transition: 'color 0.2s' }}>
+            <h3 className="font-bold text-[14px] flex items-center gap-1.5 flex-wrap" style={{ color: hovered ? '#64ffda' : '#e2e8f0', transition: 'color 0.2s' }}>
               {title}
               {href && (
                 <motion.span
+                  aria-hidden="true"
                   animate={hovered ? { opacity: 1, x: 0, y: 0 } : { opacity: 0, x: -4, y: 4 }}
                   transition={{ duration: 0.18 }}
                   style={{ color: '#64ffda' }}
                 >↗</motion.span>
               )}
+              {href && <span className="sr-only"> (opens in a new tab)</span>}
             </h3>
-            <div className="text-[13px] mt-0.5" style={{ color: '#64748b' }}>{org}</div>
+            <div className="text-[12px] mt-0.5" style={{ color: '#94a3b8' }}>{org}</div>
           </div>
         </div>
-        <div className="text-[10px] font-bold tracking-widest uppercase font-mono sm:text-right mt-1 sm:mt-0 pt-1" style={{ color: '#475569' }}>
+        <div className="text-[10px] font-bold tracking-widest uppercase font-mono sm:text-right sm:pt-1" style={{ color: '#94a3b8' }}>
           {year}
         </div>
       </div>
 
-      {/* Description */}
-      <div className="relative z-10 mt-1">
-        <p className="text-[13px] leading-relaxed" style={{ color: hovered ? '#94a3b8' : '#64748b', transition: 'color 0.2s' }}>
-          {desc}
-        </p>
-      </div>
-
-      {/* Tags */}
-      <div className="relative z-10 flex flex-wrap gap-1.5 mt-2">
-        {tags.map(t => (
-          <span key={t} className="text-[10px] px-2.5 py-0.5 rounded-full font-medium tracking-wide"
-            style={{ background: hovered ? 'rgba(100,255,218,0.1)' : 'rgba(100,255,218,0.05)', color: '#64ffda', border: '1px solid rgba(100,255,218,0.15)', transition: 'background 0.2s' }}>
-            {t}
-          </span>
-        ))}
-      </div>
+      <p className="relative z-10 text-[12.5px] leading-relaxed pl-[50px]" style={{ color: '#94a3b8' }}>
+        {desc}
+      </p>
     </Wrapper>
   );
 }
@@ -947,8 +875,7 @@ function AwardCard({ year, title, org, href, desc, tags }: {
 
 // ─── Sidebar Social Links ─────────────────────────────────────────────────────
 const EMAIL_ADDRESS = 'jayadmit456@gmail.com';
-const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${EMAIL_ADDRESS}`;
-const socialLinks = [
+const socialLinks: { label: string; href: string; display?: string; icon: JSX.Element }[] = [
   {
     label: 'GitHub',
     href: 'https://github.com/Jaypath456',
@@ -961,39 +888,63 @@ const socialLinks = [
   },
   {
     label: 'Email',
-    href: GMAIL_COMPOSE_URL,
+    href: `mailto:${EMAIL_ADDRESS}`,
     display: EMAIL_ADDRESS,
     icon: <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>,
   },
 ];
-function CopyableRow({ icon, iconColor, value, displayValue }: {
+function CopyableRow({ icon, iconColor, value, displayValue, href }: {
   icon: string;
   iconColor: string;
   value: string;
   displayValue?: string;
+  href?: string;
 }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
+    let ok = false;
     try {
       await navigator.clipboard.writeText(value);
+      ok = true;
+    } catch {
+      // Clipboard API can be blocked (insecure origin or permissions). Fall back to a hidden textarea.
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = value;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        ok = false;
+      }
+    }
+    if (ok) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
-    } catch {
-      // clipboard API unavailable – fail silently
     }
   };
+
+  const label = displayValue ?? value;
 
   return (
     <div className="p-3 rounded-xl bg-[#0a1326] border border-slate-800/80 flex items-start gap-3 shadow-lg">
       <span className="text-sm flex-shrink-0 mt-0.5" style={{ color: iconColor }}>{icon}</span>
-      <span className="text-slate-200 flex-1 min-w-0 text-left leading-relaxed">{displayValue ?? value}</span>
+      {href ? (
+        <a href={href} className="text-slate-200 flex-1 min-w-0 text-left leading-relaxed break-all hover:text-teal-300 transition-colors">{label}</a>
+      ) : (
+        <span className="text-slate-200 flex-1 min-w-0 text-left leading-relaxed">{label}</span>
+      )}
       <motion.button
         type="button"
         onClick={handleCopy}
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
-        aria-label={`Copy ${displayValue ?? value}`}
+        aria-label={`Copy ${label}`}
         className="flex-shrink-0 w-6 h-6 rounded-md flex items-center justify-center mt-0.5"
         style={{
           background: copied ? 'rgba(100,255,218,0.15)' : 'rgba(255,255,255,0.04)',
@@ -1009,7 +960,7 @@ function CopyableRow({ icon, iconColor, value, displayValue }: {
             </motion.svg>
           ) : (
             <motion.svg key="copy" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} transition={{ duration: 0.15 }}
-              className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
             </motion.svg>
@@ -1022,31 +973,64 @@ function CopyableRow({ icon, iconColor, value, displayValue }: {
 function ContactStrip() {
   return (
     <div className="pt-2" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-      <div className="text-[10px] font-bold uppercase tracking-widest mb-3 text-slate-500">Connect</div>
+      <div className="text-[10px] font-bold uppercase tracking-widest mb-3 text-slate-400">Connect</div>
       <div className="flex items-center gap-5 flex-wrap">
-        {socialLinks.map(({ label, href, icon }) => (
-          <motion.a
-            key={label}
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={label}
-            whileHover={{ y: -3, color: '#64ffda' }}
-            transition={{ duration: 0.2 }}
-            className="group relative"
-            style={{ color: '#334155', display: 'flex', alignItems: 'center' }}
-          >
-            {icon}
-            <span
-              className="absolute -top-8 left-0 px-2.5 py-1 rounded-md text-[9px] font-mono opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50"
-              style={{ background: '#0a1326', border: '1px solid rgba(100,255,218,0.2)', color: '#64ffda', boxShadow: '0 4px 12px rgba(0,0,0,0.5)' }}
+        {socialLinks.map(({ label, href, display, icon }) => {
+          const external = href.startsWith('http');
+          return (
+            <motion.a
+              key={label}
+              href={href}
+              {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              aria-label={external ? `${label} (opens in a new tab)` : label}
+              whileHover={{ y: -3, color: '#64ffda' }}
+              transition={{ duration: 0.2 }}
+              className="group relative"
+              style={{ color: '#94a3b8', display: 'flex', alignItems: 'center' }}
             >
-              {(socialLinks.find(s => s.href === href) as any)?.display ?? href.replace('https://', '')}
-            </span>
-          </motion.a>
-        ))}
+              {icon}
+              <span
+                aria-hidden="true"
+                className="absolute -top-8 left-0 px-2.5 py-1 rounded-md text-[9px] font-mono opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50"
+                style={{ background: '#0a1326', border: '1px solid rgba(100,255,218,0.2)', color: '#64ffda', boxShadow: '0 4px 12px rgba(0,0,0,0.5)' }}
+              >
+                {display ?? href.replace('https://', '')}
+              </span>
+            </motion.a>
+          );
+        })}
       </div>
     </div>
+  );
+}
+
+/** Small fixed shortcut. It only appears while the full resume card is scrolled out of view. */
+function ResumeShortcut({ visible }: { visible: boolean }) {
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.a
+          href="/resume.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Open resume.pdf in a new tab"
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.2 }}
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.97 }}
+          className="fixed top-3 right-3 z-50 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold tracking-wide no-underline cursor-pointer"
+          style={{ border: '1px solid rgba(100,255,218,0.35)', background: 'rgba(7,20,36,0.92)', color: '#64ffda', backdropFilter: 'blur(6px)', boxShadow: '0 6px 20px rgba(0,0,0,0.45)' }}
+        >
+          <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          resume.pdf
+        </motion.a>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -1055,10 +1039,21 @@ function ContactStrip() {
 
 export default function Home() {
   const [mousePos, setMousePos]       = useState({ x: 0, y: 0 });
-  const [loaded, setLoaded]           = useState(false);
+  const loaded = true;
   const [activeSection, setActiveSection] = useState('about');
+  const [resumeInView, setResumeInView]   = useState(true);
+  const resumeBtnRef = useRef<HTMLAnchorElement>(null);
+  const [shortcutReady, setShortcutReady] = useState(false);
 
   const navItems = ['about', 'experience', 'projects', 'education', 'stack', 'awards', 'contact'];
+  const desktopNavLabels: Record<string, string> = {
+    about: 'About Me', experience: 'experience', projects: 'projects', education: 'education',
+    stack: 'Technical Competencies', awards: 'Certificates & Awards', contact: 'Get In Touch',
+  };
+  const mobileNavLabels: Record<string, string> = {
+    about: 'about', experience: 'experience', projects: 'projects', education: 'education',
+    stack: 'skills', awards: 'awards', contact: 'contact',
+  };
 
   const sidebarVariants = { hidden: {}, visible: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } } };
   const sidebarItem     = { hidden: { opacity: 0, x: -20 }, visible: { opacity: 1, x: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } } };
@@ -1081,10 +1076,23 @@ export default function Home() {
     return () => { obs.disconnect(); cancelAnimationFrame(raf); };
   }, [loaded]);
 
-  return (
-    <>
-      <Preloader onDone={() => setLoaded(true)} />
+  // The floating shortcut shows only when the main resume button is clipped or outside the visible area.
+  // It waits for the sidebar entrance animation so a sliding button is not mistaken for a clipped one.
+  useEffect(() => {
+    const t = setTimeout(() => setShortcutReady(true), 1600);
+    return () => clearTimeout(t);
+  }, []);
 
+  useEffect(() => {
+    const el = resumeBtnRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(([entry]) => setResumeInView(entry.intersectionRatio >= 0.98), { threshold: [0, 0.5, 0.98, 1] });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <MotionConfig reducedMotion="user">
       <AnimatePresence>
         {loaded && (
           <motion.div
@@ -1102,6 +1110,8 @@ export default function Home() {
             {/* Dot grid */}
             <div className="pointer-events-none fixed inset-0 z-0" style={{ backgroundImage: 'radial-gradient(circle,rgba(148,163,184,0.05) 1px,transparent 1px)', backgroundSize: '32px 32px' }} />
 
+            <ResumeShortcut visible={shortcutReady && !resumeInView} />
+
             <div className="container mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 relative z-10">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-14">
 
@@ -1109,7 +1119,7 @@ export default function Home() {
                 {/* ══ SIDEBAR ══════════════════════════════════════════════════ */}
                 <motion.aside
                   variants={sidebarVariants} initial="hidden" animate="visible"
-                  className="lg:col-span-5 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto flex flex-col py-8 sm:py-10 lg:py-14 lg:pl-3 lg:pr-6 gap-6"
+                  className="sidebar-compact lg:col-span-5 lg:sticky lg:top-0 lg:max-h-screen lg:max-h-[100dvh] lg:overflow-y-auto flex flex-col py-8 sm:py-10 lg:py-14 lg:pl-3 lg:pr-6 gap-6"
                   style={{ scrollbarWidth: 'none' }}
                 >
                   {/* Profile */}
@@ -1117,7 +1127,7 @@ export default function Home() {
                     <div className="relative flex-shrink-0 w-max">
                       <div className="absolute -inset-[3px] rounded-full" style={{ background: 'linear-gradient(135deg, rgba(100,255,218,0.5), rgba(129,140,248,0.3))', filter: 'blur(5px)' }} />
                       <div className="relative w-32 h-[188px] rounded-full overflow-hidden border-[3px] flex-shrink-0" style={{ borderColor: 'rgba(100,255,218,0.3)' }}>
-                        <img src="/jay.png" alt="Jay Niketan Pathare" className="w-full h-full object-cover" style={{ objectPosition: '38% 15%' }} />
+                        <img src="/jay.png" alt="Jay Niketan Pathare" className="w-full h-full object-cover" style={{ objectPosition: '38% 15%', transform: 'scale(0.92)', transformOrigin: '50% 100%' }} />
                       </div>
                     </div>
                     <div>
@@ -1127,38 +1137,68 @@ export default function Home() {
                       </h1>
                       <div className="mt-3 flex items-center gap-2.5">
                         <motion.span animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 2, repeat: Infinity }} className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: '#64ffda', boxShadow: '0 0 8px rgba(100,255,218,0.6)' }} />
-                        <span className="text-[12px] font-semibold tracking-wide" style={{ color: '#64748b' }}>Open to opportunities · MS CS @ UB</span>
+                        <span className="text-[12px] font-semibold tracking-wide" style={{ color: '#94a3b8' }}>Software engineering · Backend &amp; applied AI</span>
                       </div>
                     </div>
                   </motion.div>
 
                   {/* Metrics */}
                   <motion.div variants={sidebarItem} className="grid grid-cols-3 gap-2.5">
-                    {[{ n: '3.85', label: 'GPA / 4.0' }, { n: '1+', label: 'yrs exp.' }, { n: "Feb '27", label: 'MS CS' }].map(({ n, label }) => (
+                    {[{ n: '3.85', label: 'GPA / 4.0' }, { n: '1+', label: 'yrs exp.' }, { n: "Dec '26", label: 'Graduation' }].map(({ n, label }) => (
                       <div key={label} className="rounded-xl p-3 text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
                         <div className="text-[17px] font-extrabold" style={{ color: '#e2e8f0' }}>{n}</div>
-                        <div className="text-[9px] uppercase tracking-widest font-bold mt-0.5" style={{ color: '#475569' }}>{label}</div>
+                        <div className="text-[9px] uppercase tracking-widest font-bold mt-0.5" style={{ color: '#94a3b8' }}>{label}</div>
                       </div>
                     ))}
                   </motion.div>
 
+                  {/* Resume widget (after the tiles and before the section navigation) */}
+                  <motion.div variants={sidebarItem}>
+                    <div className="w-full relative overflow-hidden rounded-xl p-4" style={{ background: 'linear-gradient(135deg,rgba(15,39,68,0.9),rgba(7,20,36,0.95))', border: '1px solid rgba(100,255,218,0.1)' }}>
+                      <div className="absolute top-0 left-0 right-0 h-[1px]" style={{ background: 'linear-gradient(90deg,transparent,rgba(100,255,218,0.3),transparent)' }} />
+                      <div className="flex justify-between items-center gap-4">
+                        <div className="space-y-1.5 font-mono text-xs flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span style={{ color: '#64ffda', fontWeight: 700 }}>$</span>
+                            <span style={{ color: '#e2e8f0' }}>resume.pdf</span>
+                            <motion.span animate={{ opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.8, repeatType: 'reverse' }} className="inline-block w-[5px] h-3.5 ml-0.5 rounded-sm" style={{ background: '#64ffda' }} />
+                          </div>
+                          <div className="text-[11px]" style={{ color: '#94a3b8' }}>Experience, projects and technical skills.</div>
+                        </div>
+                        <div className="w-20 h-20 rounded-xl overflow-hidden border border-teal-500/20 shadow-lg relative z-10 bg-slate-900 flex-shrink-0 flex items-center justify-center" style={{ boxShadow: '0 0 12px rgba(100,255,218,0.1)' }}>
+                          <img src="/cat-glasses.png" alt="Hacker Cat" className="w-full h-full object-cover brightness-90 contrast-110" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                        </div>
+                      </div>
+                      <div className="mt-3.5 flex items-center justify-between gap-2 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                        <motion.a ref={resumeBtnRef} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} href="/resume.pdf" target="_blank" rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-mono text-[11px] font-bold tracking-wide no-underline cursor-pointer"
+                          style={{ border: '1px solid rgba(100,255,218,0.25)', background: 'rgba(100,255,218,0.07)', color: '#64ffda' }}>
+                          <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                          </svg>
+                          VIEW RESUME
+                        </motion.a>
+                        {/* <span className="text-[10px] font-mono italic" style={{ color: '#94a3b8' }}>(not a virus, promise)</span> */}
+                      </div>
+                    </div>
+                  </motion.div>
+
                   {/* Desktop nav */}
-                  <motion.nav variants={sidebarItem} className="hidden lg:block space-y-0.5">
+                  <motion.nav variants={sidebarItem} aria-label="Sections" className="hidden lg:block space-y-0.5">
                     {navItems.map(item => {
                       const isActive = activeSection === item;
                       return (
                         <a
                           key={item}
                           href={`#${item}`}
+                          aria-current={isActive ? 'true' : undefined}
                           className="group flex items-center gap-4 py-1.5 text-[11px] font-bold uppercase tracking-widest"
-                          style={{ color: isActive ? '#e2e8f0' : '#334155', transition: 'color 0.2s', textDecoration: 'none' }}
+                          style={{ color: isActive ? '#e2e8f0' : '#94a3b8', transition: 'color 0.2s', textDecoration: 'none' }}
                         >
-                          <motion.span animate={{ width: isActive ? 48 : 24 }} transition={{ duration: 0.3 }} className="h-[1px] block flex-shrink-0" style={{ background: isActive ? '#64ffda' : '#1e293b' }} />
-                          <span style={{ transition: 'color 0.2s' }} className={isActive ? '' : 'group-hover:text-slate-400'}>
-                            {item === 'about'   ? 'About Me'        :
-                             item === 'stack'   ? 'Technical Stack' :
-                             item === 'awards'  ? 'Certificates & Awards'  :
-                             item === 'contact' ? 'Get In Touch'    : item}
+                          <motion.span animate={{ width: isActive ? 48 : 24 }} transition={{ duration: 0.3 }} className="h-[1px] block flex-shrink-0" style={{ background: isActive ? '#64ffda' : '#475569' }} />
+                          <span style={{ transition: 'color 0.2s' }} className={isActive ? '' : 'group-hover:text-slate-100'}>
+                            {desktopNavLabels[item]}
                           </span>
                           {isActive && (
                             <motion.span
@@ -1175,73 +1215,41 @@ export default function Home() {
                   </motion.nav>
 
                   {/* Mobile nav */}
-                  <motion.nav variants={sidebarItem} className="flex lg:hidden gap-2 flex-wrap">
+                  <motion.nav variants={sidebarItem} aria-label="Sections" className="flex lg:hidden gap-2 flex-wrap">
                     {navItems.map(item => {
                       const isActive = activeSection === item;
                       return (
-                        <a key={item} href={`#${item}`} className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border"
-                          style={{ borderColor: isActive ? '#64ffda' : 'rgba(100,116,139,0.2)', color: isActive ? '#64ffda' : '#475569', background: isActive ? 'rgba(100,255,218,0.05)' : 'transparent', textDecoration: 'none' }}>
-                          {item}
+                        <a key={item} href={`#${item}`} aria-current={isActive ? 'true' : undefined} className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border"
+                          style={{ borderColor: isActive ? '#64ffda' : 'rgba(148,163,184,0.35)', color: isActive ? '#64ffda' : '#94a3b8', background: isActive ? 'rgba(100,255,218,0.05)' : 'transparent', textDecoration: 'none' }}>
+                          {mobileNavLabels[item]}
                         </a>
                       );
                     })}
                   </motion.nav>
 
                   <motion.div variants={sidebarItem}><ContactStrip /></motion.div>
-
-                  {/* Resume widget */}
-                  <motion.div variants={sidebarItem}>
-                    <div className="w-full relative overflow-hidden rounded-xl p-4" style={{ background: 'linear-gradient(135deg,rgba(15,39,68,0.9),rgba(7,20,36,0.95))', border: '1px solid rgba(100,255,218,0.1)' }}>
-                      <div className="absolute top-0 left-0 right-0 h-[1px]" style={{ background: 'linear-gradient(90deg,transparent,rgba(100,255,218,0.3),transparent)' }} />
-                      <div className="flex justify-between items-center gap-4">
-                        <div className="space-y-1.5 font-mono text-xs flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span style={{ color: '#64ffda', fontWeight: 700 }}>$</span>
-                            <span style={{ color: '#e2e8f0' }}>resume.txt</span>
-                            <motion.span animate={{ opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.8, repeatType: 'reverse' }} className="inline-block w-[5px] h-3.5 ml-0.5 rounded-sm" style={{ background: '#64ffda' }} />
-                          </div>
-                          <div className="text-[11px]" style={{ color: '#94a3b8' }}>Warning: May cause sudden urge to hire.</div>
-                        </div>
-                        <div className="w-20 h-20 rounded-xl overflow-hidden border border-teal-500/20 shadow-lg relative z-10 bg-slate-900 flex-shrink-0 flex items-center justify-center" style={{ boxShadow: '0 0 12px rgba(100,255,218,0.1)' }}>
-                          <img src="/cat-glasses.png" alt="Hacker Cat" className="w-full h-full object-cover brightness-90 contrast-110" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                        </div>
-                      </div>
-                      <div className="mt-3.5 flex items-center justify-between gap-2 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                        <motion.a whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} href="/resume.pdf" target="_blank" rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-mono text-[11px] font-bold tracking-wide no-underline cursor-pointer"
-                          style={{ border: '1px solid rgba(100,255,218,0.25)', background: 'rgba(100,255,218,0.07)', color: '#64ffda' }}>
-                          <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                            <polyline points="14 2 14 8 20 8" />
-                          </svg>
-                          VIEW RESUME
-                        </motion.a>
-                        {/* <span className="text-[10px] font-mono italic" style={{ color: '#64748b' }}>(not a virus, promise)</span> */}
-                      </div>
-                    </div>
-                  </motion.div>
                 </motion.aside>
 
 
                 {/* ══ MAIN CONTENT ═════════════════════════════════════════════ */}
-                <main className="lg:col-span-7 py-8 sm:py-12 lg:py-20 space-y-24 sm:space-y-32 lg:border-l lg:pl-10 xl:pl-14" style={{ borderColor: 'rgba(255,255,255,0.04)' }}>
+                <main className="lg:col-span-7 py-8 sm:py-12 lg:py-20 space-y-16 sm:space-y-20 lg:border-l lg:pl-10 xl:pl-14" style={{ borderColor: 'rgba(255,255,255,0.04)' }}>
 
                   {/* About */}
                   <section id="about" className="scroll-mt-24">
                     <SectionHeader whiteText="About" tealText="Me" subtitle="I build backend systems, developer tools and AI agents" />
-                    <motion.div className="space-y-5 text-[14px] sm:text-[15px] leading-relaxed" initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-60px' }} variants={listVariants} style={{ color: '#64748b' }}>
+                    <motion.div className="space-y-5 text-[14px] sm:text-[15px] leading-relaxed" initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-60px' }} variants={listVariants} style={{ color: '#94a3b8' }}>
                       <motion.p variants={itemVariants}>
-                I'm a software engineer working on backend systems and AI tools while earning my <strong style={{ color: '#e2e8f0', fontWeight: 500 }}>MS in Computer Science at the University at Buffalo</strong>. I like building things I can test and explain: LedgerFlow keeps payment records balanced through retries and crashes, RIPPLE maps the files a code change could affect and LaunchOps handles employee onboarding with clear roles and checks. My latest project, Triage Incident Agent, reads logs, metrics and runbooks to draft incident reports for human review. I care about what happens when things go wrong, so I test those cases too.
+                        I'm a software engineer focused on backend systems and applied AI. I build APIs, data pipelines and agent workflows. I like services that keep working when requests repeat, data arrives incomplete or a job gets interrupted. I test them against those cases on purpose.
                       </motion.p>
                       <motion.p variants={itemVariants}>
-                        Before Buffalo, I was a <strong style={{ color: '#e2e8f0', fontWeight: 500 }}>Software Engineer at Thesis Mumbai Tech</strong>, building healthcare tools for 10,000+ patient records. Earlier, I deployed AWS services at Data Maven. At UB, I helped build HeinOnline's metadata pipeline and co-built GoingOnce with a four-person team, winning 1st place in the ACV Auctions + Copart hackathon challenge. I've also interviewed about 20 student candidates, mentored new hires and organized a Git/GitHub workshop for UB's CS department. I hold an AWS Cloud Practitioner certification and have published research in music genre classification.
+                        My strongest experience so far is at Thesis Mumbai Tech, where I led a team of four on healthcare software covering 10,000+ patient records. At HeinOnline I built a metadata pipeline that cut manual entry by about 90%.
                       </motion.p>
                       <motion.p variants={itemVariants}>
-                        Away from code, you'll usually find me studying chess strategies, tinkering with my Linux setup or trying out language models. There's always something new I want to figure out!
+                        Outside work I study chess and tinker with Linux. I enjoy finding the one detail that explains why something doesn't work.
                       </motion.p>
                       <motion.div variants={itemVariants}>
                         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] font-mono" style={{ background: 'rgba(100,255,218,0.06)', border: '1px solid rgba(100,255,218,0.15)', color: '#64ffda' }}>
-                          📍 Buffalo, NY · Open to relocation · F-1 OPT from Feb 2027, subject to approval
+                          📍 Buffalo, NY · Open to relocation
                         </div>
                       </motion.div>
                     </motion.div>
@@ -1254,22 +1262,22 @@ export default function Home() {
                       <ExpCard
                         period="Jan 2026 – Apr 2026" title="Software Engineer Practicum" company="HeinOnline (University at Buffalo)"
                         bullets={[
-                          "Developed a pipeline combining CrossRef API, web scrapers and OCR/LLM vision (Tesseract, Qwen3-VL 8B, Qwen3.5-35B) to extract metadata from 28k+ law journal pages.",
-                          "Combined all three sources with fuzzy matching, cutting manual entry by about 90% and reaching about 91% extraction accuracy over five rounds of testing.",
+                          "Built an API, web scraping and OCR/LLM pipeline that extracts metadata from 28,000+ law journal pages.",
+                          "Merged all three sources with fuzzy matching, cutting manual entry by about 90% and reaching about 91% extraction accuracy over five rounds of testing.",
                           "Ran journals in parallel through a shared worker queue, cutting processing time by over 80% and flagging uncertain fields for human review.",
-                          "Standardized author names by matching them to HeinOnline's 500+ authors in PostgreSQL, even when spelled differently."
+                          "Matched author names to HeinOnline's 500+ authors in PostgreSQL even when spelled differently."
                         ]}
                         tags={['Python', 'Tesseract-OCR', 'Qwen', 'CrossRef API', 'Fuzzy Matching', 'Docker', 'PostgreSQL', 'Team of 5']}
                       />
                       <ExpCard
                         period="Aug 2024 – Aug 2025" title="Software Engineer" company="Thesis Mumbai Tech"
                         bullets={[
-                          "Led technical work with a team of 4: met clients, built prototypes to agree on scope and split the work into tasks.",
-                          "Delivered Patient Management and Consent modules for 10k+ records and streamed baby-warmer readings through WebSockets and Redis into PostgreSQL for live monitoring at about 2-second intervals.",
+                          "Led a team of four, turning client requirements into prototypes and implementation tasks.",
+                          "Delivered Patient Management and Consent modules for 10k+ records and streamed baby-warmer readings through WebSockets and Redis into PostgreSQL for live monitoring about every 2 seconds.",
                           "Added WebRTC calls so remote doctors could review results with patients and nurses, plus PDF reports and a color-blindness test with 95%+ accuracy.",
                           "Packaged 3+ production projects with Docker Compose so local, staging and deployment environments used the same setup.",
-                          "Tracked the health of 4 production projects with a heartbeat dashboard that pings each site every 5 minutes.",
-                          "Interviewed about 20 student candidates and helped new hires get started through weekly coding sessions over their first 3 weeks."
+                          "Built a heartbeat dashboard that checks 4 production sites every 5 minutes.",
+                          "Interviewed about 20 student candidates and ran weekly coding sessions for new hires over their first 3 weeks."
                         ]}
                         tags={['Python', 'Django', 'PostgreSQL', 'Redis', 'Docker', 'ReactJS', 'WebRTC', 'WebSockets', 'IoT', 'Agile / Scrum']}
                       />
@@ -1284,7 +1292,7 @@ export default function Home() {
                       <ExpCard
                         period="Jun 2023 – Aug 2023" title="Data Engineer Intern" company="Go Digital Technology Consulting"
                         bullets={[
-                          "Created a Python (Pandas, NumPy) and MySQL ETL workflow to clean transaction data and automate anomaly reports for the compliance and audit team."
+                          "Built a Python (Pandas, NumPy) and MySQL ETL workflow that cleans transaction data and automates anomaly reports for the compliance and audit team."
                         ]}
                         tags={['Python', 'Pandas', 'NumPy', 'MySQL', 'ETL']}
                       />
@@ -1294,96 +1302,32 @@ export default function Home() {
                   {/* Projects */}
                   <section id="projects" className="scroll-mt-24">
                     <SectionHeader whiteText="Featured" tealText="Projects" subtitle="Projects I built, tested and kept improving" />
-                    <motion.div className="grid grid-cols-1 xl:grid-cols-2 gap-4" initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-60px' }} variants={listVariants}>
-                      <ProjectCard
-                        date="Nov 2026"
-                        icon="TRI" title="Triage Incident Agent" href="#"
-                        desc="Developed a Python and LangGraph agent that reads incident logs, metrics and runbooks to draft reports for human review. It checks cited evidence IDs, blocks forbidden actions and caps each run at six model attempts and seven tool attempts. It covers four incident types and supports inconclusive reports when the evidence is thin."
-                        note="Capstone project · Synthetic incidents · Drafts need human review"
-                        tags={['Python', 'LangGraph', 'Pydantic', 'Tool Calling', 'pytest']}
-                      />
-                      <ProjectCard
-                        date="Oct 2026"
-                        icon="LDG" title="LedgerFlow: Payments Backend & Double-Entry Ledger" href="https://github.com/Jaypath456/ledgerFlow"
-                        desc="Connected two Spring Boot services through Kafka to record payments in a PostgreSQL double-entry ledger. Retries don't post payments twice and account locks protect balances when requests overlap. Passed 84 tests on real PostgreSQL and Kafka; one load-test ramp sustained about 1,200 payments per second on a single laptop."
-                        note="Personal project · Local tests and load measurements"
-                        tags={['Java', 'Spring Boot', 'Kafka', 'PostgreSQL', 'Docker Compose']}
-                      />
-                      <ProjectCard
-                        date="Oct 2026"
-                        icon="AGT" title="GoingOnce: Multi-Agent Car Marketplace" href="https://github.com/raunakpandey1/goingonce"
-                        desc="Worked with a four-person team on a car marketplace prototype, focusing on negotiation and fleet agents plus the Streamlit and React interfaces. Four agents handle buying, selling, negotiation and fleet planning with human approval before simulated bids or listings. We won 1st place in the ACV Auctions + Copart challenge at UB's AI for Good Hackathon."
-                        note="Team of 4 · Hackathon prototype on simulated data"
-                        tags={['Python', 'LangGraph', 'Claude API', 'Multi-Agent Systems', 'React']}
-                      />
-                      <ProjectCard
-                        date="Aug 2026"
-                        icon="RPL" title="RIPPLE: Change-Impact Analysis for Python" href="https://github.com/Jaypath456/ripple"
-                        desc="Created a command-line tool that predicts which Python files and tests a feature could affect, then checks the prediction against a real Git diff. Python runs seven analysis tools and rejects missing or fabricated evidence without executing the target code. The offline suite passes 856 tests; diff checks flag missing tests, unrelated edits and callers left behind after signature changes."
-                        note="Personal project · Python repositories only · 6 optional UI tests skipped"
-                        tags={['Python', 'Static Analysis', 'Git', 'Pydantic', 'pytest']}
-                      />
-                      <ProjectCard
-                        date="Jul 2026"
-                        icon="LLM" title="LLM Application Optimization Engine" href="https://github.com/Jaypath456/llm-resume-pipeline"
-                        desc="Automated resume and cover letter generation from job descriptions, with a separate fit assessment. Python rejects unsupported claims, checks numbers against source evidence and verifies the generated PDF layout. Three AI workers write in parallel, cutting typical runtime by about 73%, backed by 2,500+ automated tests."
-                        note="Open source"
-                        tags={['Python', 'LLMs', 'pytest', 'Concurrency', 'LaTeX']}
-                      />
-                      <ProjectCard
-                        date="May 2026"
-                        icon="⚙️" title="Pintos OS: User Programs" href="#"
-                        desc="Implemented the user-programs layer of Pintos, a teaching operating system, in C. It handles process startup, arguments, parent-child waiting and 13 system calls with locks and memory checks. Each process supports up to 128 open files and all 80 project tests pass."
-                        note="Academic project · CSE 521 · Course repo is private"
-                        tags={['C', 'Kernel', 'Syscalls', 'Synchronization']}
-                      />
-                      <ProjectCard
-                        date="Apr 2026"
-                        icon="GNN" title="Fraud Detection with Graph Neural Networks" href="https://github.com/Jaypath456/gnn-fraud-detection"
-                        desc="Trained a GraphSAGE fraud model on 590k+ IEEE-CIS transactions, linking records that share card, address or email details. It reached 0.9259 AUC-ROC against about 0.858 for an MLP baseline, using focal loss and threshold tuning for the roughly 27.6:1 class imbalance. On the separate Elliptic dataset, it reached about 0.988 AUC."
-                        note="Academic project"
-                        tags={['PyTorch', 'GraphSAGE', 'Graph Neural Networks', 'Python']}
-                      />
-                      <ProjectCard
-                        date="Mar 2026"
-                        icon="OPS" title="LaunchOps: Employee Onboarding Workflows" href="https://github.com/Jaypath456/LaunchOps"
-                        desc="Built an onboarding platform with Django, MongoDB and React, with 20 tasks across HR, IT, managers and employees. Roles, prerequisites and evidence checks control completion while worker retries avoid creating duplicate accounts in simulated services. Passed 126 backend tests and 47 frontend tests; three local crash campaigns kept data checks intact with failed jobs flagged for IT review."
-                        note="Personal project · External services are simulated"
-                        tags={['Django', 'React', 'TypeScript', 'MongoDB', 'Go']}
-                      />
-                    </motion.div>
+                    <ProjectsSection />
                   </section>
 
                   {/* Education */}
                   <section id="education" className="scroll-mt-24">
-                    <SectionHeader whiteText="Academic" tealText="Background" subtitle="What I studied and built along the way" />
-                    <motion.div className="space-y-3" initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-60px' }} variants={listVariants}>
+                    <SectionHeader whiteText="Academic" tealText="Background" subtitle="Degrees and academic background" />
+                    <motion.div className="space-y-2" initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-60px' }} variants={listVariants}>
                       <EducationCard
-                        degree="M.S. Computer Science" school="University at Buffalo, SUNY"
+                        degree="M.S. Computer Science (AI/ML track)" school="University at Buffalo, SUNY"
                         period="Aug 2025 – Dec 2026" gpa="3.85 / 4.0"
                         highlights={[
-                          'Capstone: Triage Incident Agent',
-                          'Industry project: OCR-LLM metadata pipeline for HeinOnline (practicum)',
-                          'Organized Git & GitHub workshop for CS&E dept, Certificate of Appreciation',
-                          'Public Safety Aide, University at Buffalo campus',
+                          "Graduating December 2026.",
+                          "Planned full-time availability from February 2027 (F-1 OPT, subject to approval)."
                         ]}
                       />
                       <EducationCard
                         degree="B.E. Information Technology" school="VESIT · Mumbai University, India"
-                        period="Aug 2019 – May 2023"
-                        highlights={[
-                          'Capstone: Music Genre Classification, published in IJRAR, Vol. 10, Issue 2',
-                          'Achieved 97.68% classification accuracy using CatBoost and KNN',
-                          'Coursework: Data Structures, DBMS, Networking, OOP',
-                          'Active participant in campus software testing events',
-                        ]}
+                        period="Aug 2019 – May 2023" gpa="7.83 / 10"
+                        highlights={[]}
                       />
                     </motion.div>
                   </section>
 
-                  {/* Technical Stack */}
+                  {/* Technical Competencies */}
                   <section id="stack" className="scroll-mt-24">
-                    <SectionHeader whiteText="Technical" tealText="Competencies" subtitle="Languages, frameworks and tools I work with" />
+                    <SectionHeader whiteText="Technical" tealText="Competencies" subtitle="Core technologies; specialist tools are listed with each project" />
                     <motion.div className="grid grid-cols-1 sm:grid-cols-2 gap-4" initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-60px' }} variants={listVariants}>
                       {techStack.map(t => <TechCard key={t.category} {...t} />)}
                     </motion.div>
@@ -1391,67 +1335,71 @@ export default function Home() {
 
                   {/* Certs, Awards & Publications */}
                   <section id="awards" className="scroll-mt-24">
-                    <SectionHeader whiteText="Certificates, Awards &" tealText="Publications" subtitle="Awards, certifications and published work" />
+                    <SectionHeader whiteText="Certificates, Awards &amp;" tealText="Publications" subtitle="Awards, certifications and published work" />
                     <motion.div className="space-y-2" initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-60px' }} variants={listVariants}>
                       <AwardCard
                         year="Oct 2026" title="1st Place, ACV Auctions + Copart Challenge" org="AI for Good Hackathon Design Challenge · University at Buffalo"
                         href="https://github.com/raunakpandey1/goingonce"
-                        desc="Our four-person team won 1st place in the ACV Auctions + Copart challenge at UB's AI for Good Hackathon for GoingOnce, a car marketplace prototype built with LangGraph and Claude on simulated data."
-                        tags={['Hackathon', '1st Place', 'Team of 4', 'LangGraph', 'Multi-Agent Systems']}
+                        desc="For GoingOnce, a car marketplace prototype built with a team of four."
                       />
                       <AwardCard
                         year="Feb 2026" title="Certificate of Appreciation" org="University at Buffalo"
                         href="https://drive.google.com/file/d/15yVN_8Dbgkt-B_pCi7V1fGcuibhWLiNA/view?usp=sharing"
-                        desc='Recognized for organizing the CS department&#39;s "GitHub: Hands-On from Basics to Advanced" workshop. Helped participants work with repositories, branches and shared code.'
-                        tags={['Git', 'GitHub', 'Technical Training', 'Event Management']}
+                        desc="For organizing the CS department’s hands-on Git and GitHub workshop."
                       />
                       <AwardCard
                         year="Jul 2024" title="AWS Cloud Practitioner" org="Amazon Web Services"
                         href="https://www.credly.com/badges/6a3649a7-3e17-487b-bff4-b27c6b69ff62/public_url"
-                        desc="Certified in AWS cloud concepts, services, security and pricing, covering EC2, RDS, VPC, S3 and IAM."
-                        tags={['AWS', 'Cloud', 'Certification']}
+                        desc="Covers AWS cloud concepts, services, security and pricing, including EC2, RDS, VPC, S3 and IAM."
                       />
                       <AwardCard
                         year="Apr 2023" title="Research Publication" org="IJRAR"
                         href="https://www.ijrar.org/papers/IJRAR23B1728.pdf"
-                        desc='J. Pathare, D. Ahuja, R. Singh, M. Sabnis - "Music Genre Classification" - International Journal of Research and Analytical Reviews, Volume 10, Issue 2. ISSN: 2348-1269. Achieved 97.68% classification accuracy using CatBoost and KNN.'
-                        tags={['Research', 'ML', 'Published', 'IJRAR']}
+                        desc='Co-authored "Music Genre Classification" in IJRAR, Vol. 10, Issue 2. Reported 97.68% accuracy using CatBoost and KNN.'
                       />
                     </motion.div>
                   </section>
 
                   {/* Contact */}
                   <section id="contact" className="scroll-mt-24 space-y-6">
-                    <SectionHeader whiteText="Get In" tealText="Touch" subtitle="Open to full-time roles in backend engineering and ML" />
+                    <SectionHeader whiteText="Get In" tealText="Touch" subtitle="Open to full-time software engineering, backend and applied AI roles" />
                     <div className="w-full rounded-2xl p-6 relative overflow-hidden bg-slate-950/40 border border-slate-900 shadow-2xl">
                       <div className="mb-6"><WorldMap /></div>
                       <div className="text-center max-w-md mx-auto space-y-4 relative z-10 pt-2 font-sans">
-                        <p className="text-xs leading-relaxed font-normal" style={{ color: '#64748b' }}>
-                          I'm looking for full-time roles in backend engineering and machine learning. Available for F-1 OPT from February 2027, subject to approval. If you're building something interesting or want to talk about my work, I'd love to hear from you!
+                        <p className="text-xs leading-relaxed font-normal" style={{ color: '#94a3b8' }}>
+                          I graduate in December 2026 and plan to be available for full-time work from February 2027 (F-1 OPT, subject to approval).
                         </p>
                         <div className="grid grid-cols-1 gap-2.5 text-left text-xs font-mono max-w-xs mx-auto pt-2">
-                          <CopyableRow icon="✉" iconColor="#2dd4bf" value="jayadmit456@gmail.com" />
+                          <CopyableRow icon="✉" iconColor="#2dd4bf" value={EMAIL_ADDRESS} href={`mailto:${EMAIL_ADDRESS}`} />
                           <CopyableRow icon="📍" iconColor="#818cf8" value="Buffalo, NY, USA" displayValue="Buffalo, NY, USA · Open to relocation" />
-                          <CopyableRow icon="📞" iconColor="#facc15" value="+17163039924" displayValue="+1 (716) 303-9924" />
+                          <CopyableRow icon="📞" iconColor="#facc15" value="+17163039924" displayValue="+1 (716) 303-9924" href="tel:+17163039924" />
                         </div>
-                        <motion.a
-                          whileHover={{ scale: 1.02, boxShadow: '0 0 24px rgba(100,255,218,0.3)' }} whileTap={{ scale: 0.98 }}
-                          href={GMAIL_COMPOSE_URL}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold font-mono tracking-wider transition-colors mt-3"
-                          style={{ background: '#64ffda', color: '#050d1a' }}
-                        >
-                          ⚡ SEND MESSAGE
-                        </motion.a>
+                        <div className="flex flex-wrap items-center justify-center gap-3 mt-3">
+                          <motion.a
+                            whileHover={{ scale: 1.02, boxShadow: '0 0 24px rgba(100,255,218,0.3)' }} whileTap={{ scale: 0.98 }}
+                            href={`mailto:${EMAIL_ADDRESS}`}
+                            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold font-mono tracking-wider transition-colors"
+                            style={{ background: '#64ffda', color: '#050d1a' }}
+                          >
+                            ⚡ SEND MESSAGE
+                          </motion.a>
+                          <motion.a
+                            whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+                            href="/resume.pdf" target="_blank" rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold font-mono tracking-wider no-underline"
+                            style={{ border: '1px solid rgba(100,255,218,0.35)', background: 'rgba(100,255,218,0.07)', color: '#64ffda' }}
+                          >
+                            VIEW RESUME
+                          </motion.a>
+                        </div>
                       </div>
                     </div>
                   </section>
 
                   {/* Footer */}
                   <Reveal>
-                    <footer className="text-[11px] pt-12 sm:pt-16 font-mono leading-relaxed" style={{ borderTop: '1px solid rgba(255,255,255,0.04)', color: '#1e293b' }}>
-                      Jay Niketan Pathare. Built with <span style={{ color: '#334155' }}>Next.js</span>, <span style={{ color: '#334155' }}>Tailwind CSS</span> &amp; <span style={{ color: '#334155' }}>Framer Motion</span>.
+                    <footer className="text-[11px] pt-12 sm:pt-16 font-mono leading-relaxed" style={{ borderTop: '1px solid rgba(255,255,255,0.04)', color: '#94a3b8' }}>
+                      Jay Niketan Pathare. Built with <span style={{ color: '#cbd5e1' }}>Next.js</span>, <span style={{ color: '#cbd5e1' }}>Tailwind CSS</span> &amp; <span style={{ color: '#cbd5e1' }}>Framer Motion</span>.
                     </footer>
                   </Reveal>
 
@@ -1463,6 +1411,6 @@ export default function Home() {
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </MotionConfig>
   );
 }

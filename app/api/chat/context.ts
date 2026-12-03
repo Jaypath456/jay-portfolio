@@ -11,19 +11,26 @@ export const PORTFOLIO_CONTEXT = `
 ## Academic Progress
 * Master of Science in Computer Science (Specialization: AI/ML Track): University at Buffalo, SUNY (Aug 2025 — Dec 2026). Current GPA: 3.85/4.0. 
 * Fall Capstone: Agentic AI.
+* Timeline: Graduating December 2026. Planned full-time availability from February 2027 on F-1 OPT, subject to approval. Work authorization has not been approved yet.
 * Extracurriculars & Roles: Currently serving as a Public Safety Aide for the University at Buffalo Police (Jan 2026 - Present). Event Manager for a department-hosted GitHub workshop (Feb 2026).
 * Bachelor of Engineering in Information Technology: Vivekanand Education Society’s Institute of Technology, Mumbai University (Aug 2019 — May 2023). Graduated with a 7.83/10 GPA.
 ---
 ## Professional Experience
-* Software Engineer at Thesis Mumbai Tech (Aug 2024 - Aug 2025): Engineered and scaled healthcare modules supporting over 10,000 patient records. Developed an IoT baby-warmer system with real-time PostgreSQL pipelines for live monitoring. Containerized projects using Docker, reducing setup time by 90%. Conducted technical interviews and mentored new hires.
+* Software Engineer at Thesis Mumbai Tech (Aug 2024 - Aug 2025): Engineered and scaled healthcare modules supporting over 10,000 patient records. Developed an IoT baby-warmer system with real-time PostgreSQL pipelines for live monitoring. Containerized projects using Docker Compose. Conducted technical interviews and mentored new hires.
 * Cloud Engineer Intern at Data Maven (Nov 2023 - May 2024): Designed and deployed scalable cloud infrastructure on AWS utilizing EC2, RDS, and VPC for secure backend communication.
 * Data Engineer Intern at Go Digital Technology Consulting (Jun 2023 - Aug 2023): Extracted business insights from real-world datasets using Python, Pandas, NumPy, and MySQL.
 
 ## DETAILED PROJECT KNOWLEDGE BASE
+### 0. Triage Incident Agent (Agentic AI capstone)
+* Date: November 2026. Capstone project. Human review is required for every report.
+* Objective: An Agentic AI system built with Python and LangGraph that reads incident logs, metrics and runbooks and drafts evidence-backed reports for a person to review. It runs on synthetic incidents.
+* Safeguards: Cited evidence IDs are checked, forbidden actions are blocked and each run is capped at six model attempts and seven tool attempts. It covers four incident types and can return an inconclusive report when the evidence is thin.
+* Stack: Python, LangGraph, Pydantic, tool calling, pytest. No public repository link is available.
+
 ### 1. LLM Resume Tailoring Pipeline (Verified, Not Trusted)
 * Date: August 2026
-* Objective: Automate per-JD resume tailoring while treating the LLM's own claims about its output as unverified until proven — the LLM never gets to be the judge of its own work.
-* Architecture: Gemini generates tailored content -> pdflatex compiles the real PDF -> pdftotext extracts the actual rendered text -> deterministic Python checks measure it against the JD -> only genuinely failing sections get sent back for a targeted re-fix, never a full rewrite.
+* Objective: Automate per-JD resume tailoring while treating the LLM's own claims about its output as unverified until proven so the LLM does not judge its own work.
+* Architecture: Gemini generates tailored content -> pdflatex compiles the real PDF -> pdftotext extracts the actual rendered text -> deterministic Python checks measure it against the JD -> only genuinely failing sections get sent back for a targeted re-fix instead of a full rewrite.
 * Honesty Guardrails: A hardcoded "explicitly unsupported" list hard-blocks fabricated technologies (e.g. Kafka, FastAPI) from ever appearing; a second fuzzy-matching layer strips any skill claim that can't be traced back to source content, even ones the model phrases cleverly enough to sound plausible.
 * Narrative-Coherence Check: Regex-level backstop that catches bullets quietly merging two separate accomplishments into one inflated sentence — a failure mode the prompt alone didn't reliably prevent.
 * Independent Verification: Groq proofreads the final compiled PDF text for genuine typos and garbled rendering artifacts — a separate model, run after and independent of the one that wrote the content, so nothing grades its own homework.
@@ -37,28 +44,22 @@ export const PORTFOLIO_CONTEXT = `
 * Core Principle: "The LLM investigates; Python decides." The model chooses where to investigate and reasons over repository evidence, while deterministic Python validates every path, symbol, dependency, and accepted claim.
 * Agent Architecture: Bounded investigation loop with a 25-tool-call execution budget and 7 repository-analysis tools: code search, symbol inspection, reference discovery, dependency traversal, test discovery, repository facts, and Git co-change analysis.
 * Static Analysis Engine: Builds a deterministic Python AST index over modules, classes, functions, imports, references, tests, and repository structure. Uses BM25-style lexical search plus dependency/reference graphs and Git history to locate likely change-impact areas.
-* Evidence Ledger: Tracks suspected, confirmed, and rejected files. Candidates cannot enter the final report unless the model explicitly confirms them using repository evidence that Python independently validates.
+* Evidence Ledger: Tracks suspected, confirmed, and rejected files. Candidates enter the final report only after the model confirms them using repository evidence that Python validates.
 * Agent Reliability Controls: Added explicit candidate-decision checkpoints, typed tool-target validation, semantic duplicate-call suppression, bounded no-progress stopping, and a narrow report-repair path while keeping the deterministic validator authoritative.
-* Held-Out Evaluation: Evaluated the current system across 90 runs on 30 fresh software-change tasks from 16 open-source repositories, achieving 0.306 precision, 0.152 recall, 0.198 F1, and 0.311 MRR with 0 unsupported accepted claims.
-* Execution Efficiency: Averaged 10.37 tool calls, 16.60 model calls, and 0.73 duplicate calls per run in the final held-out evaluation.
-* Evaluation Infrastructure: Built reproducible benchmark tooling covering 915 scored runs across two held-out studies, including multi-seed evaluation, baselines, ablations, provider-failure tracking, and paired repository-cluster bootstrap analysis.
-* Post-Change Verification: Compares predicted impact against the actual Git diff and flags unexpected edits, missing tests, missing predicted changes, and stale callers. Reached 100% detection recall across three planted anomaly types on 15 tasks using oracle pre-change predictions.
 * Safety Boundary: RIPPLE is read-only with respect to target repositories; it does not edit repository code or execute target applications/tests. Unsupported model claims are rejected by deterministic validation.
 * Stack: Python, Python AST, Git CLI, Pydantic, pytest, LLM APIs, JSON/JSONL, BM25-style lexical retrieval, static dependency/reference analysis.
 
 ### 3. LedgerFlow — Event-Driven Payment Ledger
 * Date: October 2026
-* Objective: Build a correctness-first payment backend that guarantees exactly-once financial effects even when API requests are retried, Kafka redelivers events, payments race concurrently, services crash, or dependencies temporarily fail.
+* Objective: Build a correctness-first payment backend with safeguards against duplicate financial effects when API requests are retried, Kafka redelivers events, payments run concurrently or services restart.
 * Architecture: Two independent Spring Boot services — payment-service owns the REST API, payment state, idempotency, and risk checks; ledger-service owns accounts and double-entry postings. Services communicate asynchronously through Kafka and use isolated PostgreSQL schemas.
-* Exactly-Once Financial Effects: Implemented transactional outbox publishing, idempotent Kafka consumers, processed-event deduplication, API idempotency keys, SHA-256 request hashing, and reconciliation over at-least-once messaging. Same key + same request safely replays the stored response; same key + different request returns HTTP 422.
+* Duplicate-Prevention Safeguards: Implemented transactional outbox publishing, idempotent Kafka consumers, processed-event deduplication, API idempotency keys, SHA-256 request hashing, and reconciliation over at-least-once messaging. Same key + same request safely replays the stored response; same key + different request returns HTTP 422.
 * Double-Entry Ledger: Every transfer creates balanced signed ledger entries whose sum is zero. Cached account balances are continuously checked against the sum of ledger entries, with six deterministic financial invariants covering balance conservation, duplicate posting, convergence, overdrafts, cached balances, and idempotency consistency.
-* Concurrency Control: Uses PostgreSQL SELECT ... FOR UPDATE row locks acquired in deterministic account-ID order to prevent lost updates, overdrafts, and opposite-direction deadlocks. In a 200-payment hot-account race, exactly 50 payments completed, 150 failed safely, and the payer ended at $0.
-* Failure Recovery: Added reconciliation for stale PENDING_LEDGER payments plus fault-injection points around outbox publication, ledger commits, and Kafka acknowledgements. Completed a 27/27-run chaos campaign with 0 invariant violations while absorbing 18,000 duplicate events and recovering from 14 real JVM crashes.
-* Performance: Reduced end-to-end p95 latency from 121 ms to 51 ms at 200 payments/s by tuning outbox polling from 50 ms to 10 ms. Best observed local throughput reached approximately 600 payments/s with 496 ms p95, treated only as a local-machine measurement.
-* Automated Verification: 94 automated tests across payment-service, ledger-service, and end-to-end Testcontainers suites using real PostgreSQL and Kafka. GitHub Actions runs Maven verification on pull requests and main.
+* Concurrency Control: Uses PostgreSQL SELECT ... FOR UPDATE row locks acquired in deterministic account-ID order to protect against lost updates, overdrafts, and opposite-direction deadlocks.
+* Failure Recovery: Added reconciliation for stale PENDING_LEDGER payments plus fault-injection points around outbox publication, ledger commits, and Kafka acknowledgements.
+* Automated Verification: 84 automated tests across payment-service, ledger-service, and end-to-end Testcontainers suites using real PostgreSQL and Kafka. GitHub Actions runs Maven verification on pull requests and main.
 * Interactive Demo: Built a lightweight HTML/CSS/JavaScript dashboard under the demo profile with real payment flows, dynamic ledger-backed accounts, 2–5 transaction concurrency scenarios, listener pauses, artificial processing delays, lost-result simulation, and reconciliation recovery.
 * Kubernetes v1.1.0: Added an optional local Kubernetes deployment using k3d/k3s, kubectl, and plain YAML. PostgreSQL and Kafka run as single StatefulSets with PVC-backed persistence; payment-service and ledger-service run as Deployments with Kubernetes Services, ConfigMaps, Secrets, startup/readiness/liveness probes, resource limits, and internal service discovery.
-* Kubernetes Verification: Verified a clean cluster build from scratch, all four workloads reaching 1/1 Ready, payment-service and ledger-service pod replacement, PostgreSQL and Kafka pod restarts with PVC persistence, and a 250-payment application-restart scenario finishing 250/250 COMPLETED with 0 duplicate postings and all financial invariants clean.
 * Deployment Boundary: Kubernetes support is intentionally local and single-node. The project does not claim production Kubernetes, high availability, zero downtime, autoscaling, multi-node Kafka, PostgreSQL replication, Helm, Terraform, EKS, GKE, or AKS.
 * Stack: Java 25, Spring Boot 4.1.x, Spring MVC, Spring JDBC/JdbcClient, Spring Kafka, Apache Kafka KRaft, PostgreSQL 17, Flyway, Maven, Docker Compose, Kubernetes, k3d/k3s, kubectl, Testcontainers, JUnit 5, AssertJ, Awaitility, Actuator, Micrometer, k6, GitHub Actions, HTML/CSS/JavaScript.
 
@@ -115,7 +116,7 @@ export const PORTFOLIO_CONTEXT = `
   - GraphSAGE (Winner): AUC 0.9259. Used mean aggregation, spreading signal smoothly and robustly.
   - GAT (Failed): AUC 0.7928. Attention collapsed due to massive hub nodes, overfitting by Epoch 5.
 * Class Imbalance Strategy: Used Focal Loss (Gamma=2.0) with inverse-frequency weights to force the model to focus on hard fraud cases instead of easy legitimate ones.
-* Validation: GraphSAGE achieved 0.988 AUC on the Elliptic dataset, proving the architecture works perfectly on clean explicit graphs.
+* Validation: GraphSAGE achieved 0.988 AUC on the Elliptic dataset, a result on a cleaner, explicit graph dataset.
 
 ### 8. Pintos OS: User Programs
 * Date: May 2026 (CSE 521)
@@ -136,5 +137,5 @@ export const PORTFOLIO_CONTEXT = `
 ## Contact & Links
 * Email: jayadmit456@gmail.com
 * GitHub: github.com/Jaypath456
-* LinkedIn: https://linkedin.com/in/jaypathare
+* LinkedIn: https://www.linkedin.com/in/jaypathare3/
 `;
